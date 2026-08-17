@@ -1,0 +1,225 @@
+from pathlib import Path
+
+html = r'''<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Surat yang Tertinggal — Versi 2</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none}
+#game{position:relative;width:100vw;height:100vh;overflow:hidden;background:#202020}
+canvas{display:block;width:100%;height:100%;image-rendering:auto}
+#hud{position:absolute;inset:0;pointer-events:none}
+#objective{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;padding:9px 12px;border-radius:12px;background:rgba(0,0,0,.55);font-size:13px;line-height:1.25;max-width:62vw;backdrop-filter:blur(4px)}
+#hint{position:absolute;top:64px;left:50%;transform:translateX(-50%);padding:7px 12px;border-radius:20px;background:rgba(0,0,0,.6);font-size:12px;opacity:0;transition:.2s}
+#interact{position:absolute;right:22px;bottom:125px;width:82px;height:82px;border:0;border-radius:50%;background:rgba(255,255,255,.9);color:#111;font-weight:800;font-size:12px;box-shadow:0 5px 18px rgba(0,0,0,.35);display:none;pointer-events:auto}
+#interact:active,#run:active{transform:scale(.94)}
+#run{position:absolute;right:116px;bottom:105px;width:55px;height:55px;border:0;border-radius:50%;background:rgba(255,255,255,.28);color:#fff;font-size:22px;pointer-events:auto}
+#joy{position:absolute;left:22px;bottom:28px;width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.18);pointer-events:auto}
+#stick{position:absolute;left:39px;top:39px;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.48);box-shadow:0 4px 12px #0005}
+#dialog,#letter,#start,#end{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.48);padding:20px}
+.panel{width:min(720px,94vw);margin-bottom:max(18px,env(safe-area-inset-bottom));padding:18px;border-radius:18px;background:rgba(20,20,20,.94);box-shadow:0 12px 40px #0008}
+.name{font-size:13px;color:#bbb;margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em}
+.text{font-size:17px;line-height:1.5;min-height:78px}
+.action{margin-top:12px;width:100%;padding:13px;border:0;border-radius:12px;background:#fff;color:#111;font-weight:700}
+#letter{align-items:center;background:rgba(0,0,0,.78)}
+.paper{width:min(680px,92vw);max-height:82vh;overflow:auto;background:#eee;color:#222;padding:28px 24px;border-radius:4px;box-shadow:0 18px 60px #000;transform:rotate(-.4deg)}
+.paper h1{font-family:Georgia,serif;font-size:25px;margin:0 0 18px}
+.paper p{font-family:Georgia,serif;font-size:17px;line-height:1.7;margin:0 0 14px}
+#start,#end{align-items:center;background:linear-gradient(#0008,#000b)}
+.center{text-align:center;width:min(620px,90vw)}
+.center h1{font:700 38px Georgia,serif;margin:0 0 10px}
+.center p{color:#ddd;line-height:1.55}
+.center button{padding:14px 24px;border:0;border-radius:12px;font-weight:800}
+.small{font-size:12px;color:#aaa;margin-top:12px}
+@media (min-width:800px){#joy{width:150px;height:150px}.text{font-size:19px}}
+</style>
+</head>
+<body>
+<div id="game">
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="objective">Tujuan: pulang ke rumah.</div>
+  <div id="hint">Dekati sesuatu untuk berinteraksi</div>
+  <button id="interact">INTERACT</button>
+  <button id="run">🏃</button>
+  <div id="joy"><div id="stick"></div></div>
+</div>
+
+<div id="start">
+  <div class="center">
+    <h1>Surat yang Tertinggal</h1>
+    <p>Sebuah cerita pendek tentang pulang, kenangan, dan sesuatu yang belum sempat dikatakan.</p>
+    <button id="startBtn">MULAI</button>
+    <div class="small">Geser joystick untuk berjalan. Dekati objek lalu tekan INTERACT.</div>
+  </div>
+</div>
+
+<div id="dialog">
+  <div class="panel">
+    <div class="name" id="dName"></div>
+    <div class="text" id="dText"></div>
+    <button class="action" id="dNext">LANJUT</button>
+  </div>
+</div>
+
+<div id="letter">
+  <div class="paper">
+    <h1>Untuk kamu,</h1>
+    <p>Aku nggak tahu kapan surat ini akan sampai kepadamu.</p>
+    <p>Mungkin ketika semuanya sudah terlambat.</p>
+    <p>Aku cuma ingin bilang, ternyata beberapa hal dalam hidup memang nggak harus kembali untuk tetap berarti.</p>
+    <p>Terima kasih pernah menjadi bagian dari perjalanan ini.</p>
+    <p>Kalau suatu hari kamu mengingatku, jangan ingat bagaimana akhirnya.</p>
+    <p>Ingat saja bahwa dulu kita pernah bahagia.</p>
+    <p><strong>— Aku</strong></p>
+    <button class="action" id="closeLetter">TUTUP SURAT</button>
+  </div>
+</div>
+
+<div id="end">
+  <div class="center">
+    <h1>THE END</h1>
+    <p>Beberapa cerita tidak selesai karena kita berhenti mencintainya. Kadang, kita hanya belajar melepaskannya.</p>
+    <button id="again">MAIN LAGI</button>
+  </div>
+</div>
+</div>
+
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const joy=document.getElementById('joy'),stick=document.getElementById('stick');
+const interact=document.getElementById('interact'),runBtn=document.getElementById('run');
+const objective=document.getElementById('objective'),hint=document.getElementById('hint');
+const dialog=document.getElementById('dialog'),dName=document.getElementById('dName'),dText=document.getElementById('dText');
+let W,H,dpr=1, keys={}, joyX=0,joyY=0,joyTouch=null, running=false, gameStarted=false;
+let px=500,py=620, speed=150, near=null, seen=new Set(), phase=0, dialogueQueue=[], dialogueIndex=0;
+const world={w:1600,h:1050};
+const house={x:600,y:210,w:430,h:300};
+const objects=[
+ {id:'photo',x:710,y:270,r:38,label:'Foto lama',phase:0, lines:[
+  ['Aku','Foto ini masih ada.'],['Aku','Aneh ya... wajah kita tetap sama di foto, padahal semuanya sudah berubah.']]},
+ {id:'radio',x:890,y:330,r:42,label:'Radio tua',phase:0, lines:[
+  ['Radio','...lagu yang dulu sering kita dengarkan...'],['Aku','Aku masih hafal nadanya.']]},
+ {id:'bed',x:720,y:420,r:45,label:'Kamar',phase:0, lines:[
+  ['Aku','Dulu aku pikir pulang berarti kembali ke tempat yang sama.'],['Aku','Ternyata pulang cuma berarti berani melihat semuanya lagi.']]},
+ {id:'warung',x:1210,y:610,r:55,label:'Warung lama',phase:1, lines:[
+  ['Aku','Dulu kita sering berhenti di sini.'],['Aku','Obrolannya nggak penting. Tapi entah kenapa justru itu yang paling aku ingat.']]},
+ {id:'bench',x:980,y:820,r:48,label:'Bangku',phase:1, lines:[
+  ['Aku','Bangku ini masih di sini.'],['Aku','Tapi orang yang biasa duduk di sebelahku sudah nggak ada.']]},
+ {id:'tree',x:350,y:470,r:58,label:'Pohon tua',phase:1, lines:[
+  ['Aku','Kita pernah duduk di bawah pohon ini sampai sore.'],['Aku','Waktu itu kita yakin semuanya akan baik-baik saja.']]},
+ {id:'envelope',x:820,y:390,r:35,label:'Sebuah surat',phase:2, lines:[
+  ['Aku','Jadi... ini yang tertinggal.'],['Aku','Aku kira aku sudah membuang semuanya. Ternyata tidak.']]},
+];
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+
+function reset(){px=500;py=620;phase=0;seen.clear();near=null;gameStarted=true;objective.textContent='Tujuan: pulang ke rumah.';document.getElementById('start').style.display='none';document.getElementById('end').style.display='none';}
+document.getElementById('startBtn').onclick=()=>{reset()};
+document.getElementById('again').onclick=()=>{reset()};
+
+function worldToScreen(x,y){return [x-px+W/2,y-py+H/2]}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ // camera-centered world
+ ctx.save();
+ ctx.translate(W/2-px,H/2-py);
+ // ground
+ ctx.fillStyle='#69735f';ctx.fillRect(0,0,world.w,world.h);
+ // roads
+ ctx.fillStyle='#8c8879';ctx.fillRect(0,550,world.w,120);ctx.fillRect(1080,0,120,world.h);
+ // grass patches
+ for(let i=0;i<18;i++){let x=(i*281)%1500+30,y=(i*173)%950+30;ctx.fillStyle='#5e6954';ctx.fillRect(x,y,110,55)}
+ // house
+ ctx.fillStyle='#c9b79b';ctx.fillRect(house.x,house.y,house.w,house.h);
+ ctx.fillStyle='#7b4f3b';ctx.fillRect(house.x-25,house.y-55,house.w+50,65);
+ ctx.fillStyle='#4a3a35';ctx.fillRect(760,420,100,90);
+ ctx.fillStyle='#9bb0aa';ctx.fillRect(650,280,80,60);ctx.fillRect(900,280,80,60);
+ // warung
+ ctx.fillStyle='#b99568';ctx.fillRect(1140,520,145,130);ctx.fillStyle='#684535';ctx.fillRect(1125,495,175,35);
+ ctx.fillStyle='#e9d4a2';ctx.fillRect(1160,555,105,55);
+ // bench
+ ctx.fillStyle='#694a34';ctx.fillRect(930,805,105,18);ctx.fillRect(945,835,10,35);ctx.fillRect(1010,835,10,35);
+ // tree
+ drawTree(350,470);
+ // objects
+ for(const o of objects){
+   if(o.phase>phase) continue;
+   if(o.id==='photo'){ctx.fillStyle='#eee';ctx.fillRect(o.x-22,o.y-28,44,56);ctx.fillStyle='#7a9a9b';ctx.fillRect(o.x-16,o.y-21,32,22)}
+   if(o.id==='radio'){ctx.fillStyle='#4b3d32';ctx.fillRect(o.x-30,o.y-22,60,44);ctx.fillStyle='#c5a06b';ctx.fillRect(o.x-20,o.y-11,22,13)}
+   if(o.id==='bed'){ctx.fillStyle='#745c55';ctx.fillRect(o.x-60,o.y-25,120,60);ctx.fillStyle='#ddd2c4';ctx.fillRect(o.x-55,o.y-20,110,25)}
+   if(o.id==='envelope'){ctx.fillStyle='#f2e7c8';ctx.fillRect(o.x-28,o.y-19,56,38);ctx.strokeStyle='#9a8462';ctx.strokeRect(o.x-28,o.y-19,56,38)}
+ }
+ // player
+ ctx.fillStyle='#1e2b3a';ctx.beginPath();ctx.arc(px,py,17,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#e7b58d';ctx.beginPath();ctx.arc(px,py-22,10,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#111';ctx.fillRect(px-11,py-34,22,7);
+ ctx.restore();
+ if(!gameStarted){document.getElementById('start').style.display='flex'}
+}
+function drawTree(x,y){ctx.fillStyle='#60452f';ctx.fillRect(x-12,y,24,75);ctx.fillStyle='#3f5c40';for(const a of [[-35,-5],[0,-30],[35,-5],[0,5]]){ctx.beginPath();ctx.arc(x+a[0],y+a[1],45,0,Math.PI*2);ctx.fill()}}
+function update(dt){
+ if(!gameStarted||dialogueQueue.length||document.getElementById('letter').style.display==='flex'||document.getElementById('end').style.display==='flex') return;
+ let ax=joyX,ay=joyY;
+ if(keys.ArrowLeft||keys.a)ax=-1;if(keys.ArrowRight||keys.d)ax=1;if(keys.ArrowUp||keys.w)ay=-1;if(keys.ArrowDown||keys.s)ay=1;
+ let len=Math.hypot(ax,ay);if(len>1){ax/=len;ay/=len}
+ let mul=running?1.65:1;
+ px=Math.max(25,Math.min(world.w-25,px+ax*speed*mul*dt));
+ py=Math.max(25,Math.min(world.h-25,py+ay*speed*mul*dt));
+ findNear();
+ // phase progression
+ if(phase===0 && px>1030 && py>500){phase=1;objective.textContent='Tujuan: cari kenangan yang tersisa.'}
+ if(phase===1 && seen.size>=5){phase=2;objective.textContent='Tujuan: kembali ke kamar.'}
+ if(phase===2 && seen.has('bed') && seen.has('envelope')) objective.textContent='Tujuan: baca surat yang tertinggal.';
+}
+function findNear(){
+ near=null;let best=Infinity;
+ for(const o of objects){
+   if(o.phase>phase)continue;
+   let d=Math.hypot(px-o.x,py-o.y);
+   if(d<o.r+55 && d<best && !(o.id==='envelope'&&phase<2)){near=o;best=d}
+ }
+ interact.style.display=near?'block':'none';
+ if(near){hint.textContent=near.label;hint.style.opacity=1}else hint.style.opacity=0;
+}
+function startDialogue(lines, obj){
+ dialogueQueue=lines;dialogueIndex=0;dialog.style.display='flex';showDialogue();
+ if(obj) seen.add(obj.id);
+}
+function showDialogue(){let [n,t]=dialogueQueue[dialogueIndex];dName.textContent=n;dText.textContent=t}
+document.getElementById('dNext').onclick=()=>{
+ dialogueIndex++;
+ if(dialogueIndex>=dialogueQueue.length){dialogueQueue=[];dialog.style.display='none';afterInteraction()}
+ else showDialogue();
+}
+function afterInteraction(){
+ if(near&&near.id==='bed'&&phase===2&&!seen.has('envelope')){phase=2}
+ if(near&&near.id==='envelope'){document.getElementById('letter').style.display='flex'}
+}
+interact.onclick=()=>{if(near)startDialogue(near.lines,near)};
+document.getElementById('closeLetter').onclick=()=>{document.getElementById('letter').style.display='none';document.getElementById('end').style.display='flex'};
+
+window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '&&near)interact.click()});
+window.addEventListener('keyup',e=>keys[e.key]=false);
+runBtn.addEventListener('pointerdown',e=>{running=true;e.preventDefault()});
+window.addEventListener('pointerup',()=>running=false);
+
+joy.addEventListener('pointerdown',e=>{joyTouch=e.pointerId;joy.setPointerCapture(e.pointerId);moveJoy(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyTouch)moveJoy(e)});
+joy.addEventListener('pointerup',resetJoy);joy.addEventListener('pointercancel',resetJoy);
+function moveJoy(e){let r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.32;let l=Math.hypot(dx,dy);if(l>max){dx=dx/l*max;dy=dy/l*max}joyX=dx/max;joyY=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
+function resetJoy(){joyTouch=null;joyX=joyY=0;stick.style.transform='translate(0,0)'}
+
+let last=performance.now();
+function loop(t){let dt=Math.min(.035,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
+'''
+path = Path("/mnt/data/surat_yang_tertinggal_v2.html")
+path.write_text(html, encoding="utf-8")
+print(f"File HTML versi 2 selesai dibuat: {path}")
