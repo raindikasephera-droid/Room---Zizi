@@ -1,353 +1,397 @@
-<!doctype html>
+import os, zipfile, textwrap
+
+root = "/mnt/data/game-zizi"
+os.makedirs(root + "/images", exist_ok=True)
+os.makedirs(root + "/audio", exist_ok=True)
+
+html = r'''<!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ROOM — ZI</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>13 — Game Zizi</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Arial,sans-serif;touch-action:none}
-#game{position:fixed;inset:0;background:#000}
-#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
-#start,#password,#letter{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle,#242424,#050505 70%);padding:25px}
-.panel{width:min(90vw,480px)}
-.kicker{font-size:10px;letter-spacing:5px;color:#777;margin-bottom:18px}
-h1{font:normal clamp(38px,12vw,70px) Georgia,serif;letter-spacing:10px;margin:0 0 24px}
-p{line-height:1.7;color:#aaa;font-size:14px}
-button,input{font:inherit}
-button{background:#111;color:#eee;border:1px solid #666;padding:13px 20px;border-radius:3px;letter-spacing:1px}
-button:active{transform:scale(.97)}
-#hud{position:absolute;z-index:10;top:max(12px,env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:space-between;padding:10px 15px;color:#888;font-size:10px;letter-spacing:2px;pointer-events:none}
-#hint{position:absolute;z-index:11;left:50%;bottom:24%;transform:translateX(-50%);background:rgba(0,0,0,.82);border:1px solid #444;padding:10px 14px;color:#ccc;font-size:12px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
-#hint.show{opacity:1}
-#controls{position:absolute;z-index:12;inset:auto 0 0;height:38%;pointer-events:none}
-.pad{position:absolute;left:16px;bottom:max(18px,env(safe-area-inset-bottom));display:grid;grid-template-columns:54px 54px 54px;grid-template-rows:54px 54px;gap:6px;pointer-events:auto}
-.pad button,#lookLeft,#lookRight,#interact{width:54px;height:54px;border-radius:50%;padding:0;background:rgba(10,10,10,.68);border-color:#555}
-.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
-#lookLeft,#lookRight{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));pointer-events:auto}
-#lookLeft{right:140px}.#lookRight{right:78px}
-#lookRight{right:78px}
-#interact{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));width:68px;height:68px;font-size:10px;pointer-events:auto}
-input{width:100%;padding:14px;background:#111;border:1px solid #555;color:#fff;text-align:center;letter-spacing:4px;margin:15px 0}
-.err{color:#aaa;min-height:20px;font-size:12px}
-#letter{display:none;overflow:auto;align-items:flex-start;background:rgba(0,0,0,.96)}
-.paper{width:min(620px,92vw);margin:8vh auto;padding:30px 24px;background:#e9e3d7;color:#151515;min-height:60vh}
-.paper h2{text-align:center;font:normal 22px Georgia,serif;letter-spacing:5px}
-.paper p{color:#222;font:16px/1.85 Georgia,serif;white-space:pre-wrap}
-.small{font-size:10px;color:#777}
-.hidden{display:none!important}
-@media(min-width:700px){#controls{opacity:.65}.pad button,#lookLeft,#lookRight,#interact{width:48px;height:48px}}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Georgia,serif}
+canvas{display:block}
+#start{position:fixed;inset:0;z-index:20;background:#050505;display:flex;align-items:center;justify-content:center;text-align:center}
+#start h1{font-size:90px;font-weight:normal;margin:0 0 10px}
+#start p{color:#aaa;line-height:1.7}
+button{font:inherit;cursor:pointer}
+#startBtn{padding:14px 40px;background:#fff;color:#000;border:0;margin-top:20px}
+#crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:5px;height:5px;border-radius:50%;background:#fff;z-index:5;pointer-events:none}
+#interact{position:fixed;right:28px;bottom:35px;width:92px;height:92px;border-radius:50%;border:1px solid #777;background:#111b;color:#fff;z-index:8;display:none}
+#joy{position:fixed;left:25px;bottom:30px;width:125px;height:125px;border-radius:50%;border:1px solid #666;background:#ffffff12;z-index:8;display:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:#ffffff40;transform:translate(-50%,-50%)}
+#look{position:fixed;right:0;top:0;width:68%;height:72%;z-index:4;display:none}
+#hint{position:fixed;left:50%;bottom:35px;transform:translateX(-50%);padding:10px 18px;background:#000b;color:#ddd;z-index:6;display:none}
+.modal{position:fixed;inset:0;background:#000e;z-index:15;display:none;align-items:center;justify-content:center;padding:25px}
+.modal.show{display:flex}
+.box{max-width:650px;width:100%;text-align:center}
+.box img{max-width:100%;max-height:65vh;object-fit:contain}
+.box input{width:100%;padding:14px;background:#111;border:1px solid #555;color:#fff;text-align:center;margin-top:15px}
+.box button{padding:12px 25px;margin-top:12px;background:#fff;color:#000;border:0}
+.letter{background:#e9e6de;color:#111;max-width:700px;padding:40px;line-height:1.9;max-height:85vh;overflow:auto}
+@media(max-width:700px){#joy,#interact,#look{display:block}#start h1{font-size:65px}}
 </style>
 </head>
 <body>
-<div id="game">
-<canvas id="scene"></canvas>
 
 <div id="start">
-  <div class="panel">
-    <div class="kicker">ROOM — ZI / PROTOTYPE 01</div>
-    <h1>MUSEUM</h1>
-    <p>Tidak ada jalan keluar sebelum semuanya selesai.</p>
+  <div>
+    <h1>13</h1>
+    <p>Ada sesuatu yang tertinggal di dalam ruangan ini.</p>
+    <p>Jangan mencari jawabannya terlalu cepat.</p>
     <button id="startBtn">MASUK</button>
-    <p class="small">Untuk pengalaman terbaik gunakan mode layar penuh.</p>
   </div>
 </div>
 
-<div id="hud" class="hidden"><span id="roomTitle">RUANG 01</span><span id="progress">0 / 10</span></div>
+<div id="crosshair"></div>
 <div id="hint"></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="look"></div>
+<button id="interact">INTERACT</button>
 
-<div id="password" class="hidden">
-  <div class="panel">
-    <div class="kicker" id="doorLabel">PINTU 13</div>
-    <h1 style="font-size:30px">TERKUNCI</h1>
-    <p id="clueText">Clue tersembunyi di karya-karya ini.</p>
-    <input id="passInput" autocomplete="off" placeholder="PASSWORD">
-    <div class="err" id="passError"></div>
-    <button id="passBtn">BUKA</button>
+<div id="artModal" class="modal">
+  <div class="box">
+    <img id="artImg" src="">
+    <h2 id="artTitle">Karya</h2>
+    <p id="artClue"></p>
+    <button onclick="closeModal('artModal')">KEMBALI</button>
   </div>
 </div>
 
-<div id="letter">
-  <div class="paper">
-    <div class="small">FILE TERAKHIR</div>
-    <h2>ZI</h2>
-    <p id="letterText">Suratmu akan diletakkan di sini.
-
-Untuk sekarang, ini adalah tempat surat tersebut akan muncul.
-
-Ganti teks ini dengan suratmu, atau nanti kita ubah agar koper membuka file surat yang kamu pilih.</p>
-    <button id="closeLetter">KEMBALI</button>
+<div id="passwordModal" class="modal">
+  <div class="box">
+    <h2>PINTU 13</h2>
+    <p>Masukkan password yang kamu temukan.</p>
+    <input id="password" placeholder="password">
+    <button id="passwordBtn">BUKA</button>
+    <p id="passwordError"></p>
   </div>
 </div>
 
-<div id="controls" class="hidden">
-  <div class="pad">
-    <button class="up" data-k="up">▲</button>
-    <button class="left" data-k="left">◀</button>
-    <button class="down" data-k="down">▼</button>
-    <button class="right" data-k="right">▶</button>
+<div id="suitcaseModal" class="modal">
+  <div class="box">
+    <h2>KOPER</h2>
+    <p>Ada sesuatu di dalamnya.</p>
+    <input id="suitcasePassword" placeholder="password">
+    <button id="suitcaseBtn">BUKA KOPER</button>
+    <p id="suitcaseError"></p>
   </div>
-  <button id="lookLeft">↶</button>
-  <button id="lookRight">↷</button>
-  <button id="interact">INTERACT</button>
 </div>
 
+<div id="letterModal" class="modal">
+  <div class="letter">
+    <h2>Zi,</h2>
+    <p>Surat ini adalah tempat terakhir dari perjalanan kecil ini.</p>
+    <p>Aku tidak membuat tempat ini supaya kamu kembali. Aku membuatnya karena ada beberapa hal yang lebih mudah dikatakan lewat sesuatu yang ditinggalkan.</p>
+    <p>Terima kasih untuk semua yang pernah terjadi.</p>
+    <p>— R</p>
+  </div>
+</div>
+
+<audio id="music" loop><source src="audio/you-without-end.mp3" type="audio/mpeg"></audio>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
-const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
-let W=innerWidth,H=innerHeight,dpr=devicePixelRatio||1;
-function resize(){W=innerWidth;H=innerHeight;dpr=devicePixelRatio||1;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
-addEventListener('resize',resize);resize();
+let scene,camera,renderer,clock;
+let yaw=0,pitch=0,room=1;
+let objects=[];
+let nearest=null;
+let keys={w:false,a:false,s:false,d:false};
+let joyX=0,joyY=0;
 
-const ASSET='images/';
-const AUDIO='audio/';
+const $=id=>document.getElementById(id);
 
-const game={
- started:false, room:1, yaw:0,
- player:{x:0,z:7,speed:.085},
- keys:{up:false,down:false,left:false,right:false},
- frames:[],
- doorUnlocked:false,
- suitcaseUnlocked:false,
- visited:new Set()
-};
-
-function frameList(count,startIndex=1){
-  return Array.from({length:count},(_,i)=>({id:startIndex+i,src:ASSET+`karya${String(startIndex+i).padStart(2,'0')}.jpg`,title:`KARYA ${String(startIndex+i).padStart(2,'0')}`}));
-}
-game.frames=frameList(10,1);
-
-const audio=new Audio(AUDIO+'you-without-end.mp3');
-audio.loop=true;audio.volume=.35;
-
-function startAudio(){audio.play().catch(()=>{});}
-
-function showHint(t,ms=2400){
- const h=document.getElementById('hint');h.textContent=t;h.classList.add('show');clearTimeout(showHint.t);showHint.t=setTimeout(()=>h.classList.remove('show'),ms);
+function start(){
+  $("start").style.display="none";
+  $("music").volume=.35;
+  $("music").play().catch(()=>{});
+  init();
 }
 
-function roomGeometry(){
-  if(game.room===1) return {w:7,d:26,frames:game.frames};
-  return {w:15,d:15,frames:game.frames};
+$("startBtn").onclick=start;
+
+function init(){
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x080808);
+  clock=new THREE.Clock();
+  camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,100);
+  camera.position.set(0,1.7,7);
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setSize(innerWidth,innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  scene.add(new THREE.AmbientLight(0xffffff,.65));
+  const light=new THREE.PointLight(0xffffff,1.5,30);
+  light.position.set(0,4,0);
+  scene.add(light);
+
+  buildRoom1();
+  setupKeyboard();
+  setupMouse();
+  setupTouch();
+  $("interact").onclick=interact;
+  $("passwordBtn").onclick=checkDoor;
+  $("suitcaseBtn").onclick=checkSuitcase;
+  addEventListener("resize",resize);
+  animate();
 }
 
-function resetRoom(){
-  game.player.x=0;game.player.z=game.room===1?11:6;game.yaw=0;
+function clearRoom(){
+  scene.children.slice().forEach(o=>{
+    if(o.type!=="AmbientLight" && o.type!=="PointLight") scene.remove(o);
+  });
+  objects=[];
+  nearest=null;
 }
 
-function startGame(){
-  game.started=true;
-  document.getElementById('start').classList.add('hidden');
-  document.getElementById('hud').classList.remove('hidden');
-  document.getElementById('controls').classList.remove('hidden');
-  startAudio();
-  resetRoom();
-  showHint('Berjalan. Dekati karya untuk melihatnya.');
+function wall(geo,pos){
+  const m=new THREE.MeshStandardMaterial({color:0x181818});
+  const o=new THREE.Mesh(geo,m); o.position.set(...pos); scene.add(o); return o;
 }
 
-document.getElementById('startBtn').onclick=startGame;
+function buildRoom1(){
+  clearRoom();
+  room=1;
+  camera.position.set(0,1.7,7);
+  scene.add(new THREE.Mesh(
+    new THREE.PlaneGeometry(20,20),
+    new THREE.MeshStandardMaterial({color:0x111111})
+  ));
+  scene.children[scene.children.length-1].rotation.x=-Math.PI/2;
 
-document.querySelectorAll('[data-k]').forEach(b=>{
-  const k=b.dataset.k;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();game.keys[k]=true});
-  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();game.keys[k]=false}));
-});
-document.getElementById('lookLeft').onpointerdown=()=>game.yaw-=.18;
-document.getElementById('lookRight').onpointerdown=()=>game.yaw+=.18;
+  wall(new THREE.BoxGeometry(20,5,.3),[0,2.5,-10]);
+  wall(new THREE.BoxGeometry(.3,5,20),[-10,2.5,0]);
+  wall(new THREE.BoxGeometry(.3,5,20),[10,2.5,0]);
+  wall(new THREE.BoxGeometry(7,5,.3),[-6.5,2.5,10]);
+  wall(new THREE.BoxGeometry(7,5,.3),[6.5,2.5,10]);
 
-addEventListener('keydown',e=>{
- const m={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};
- if(m[e.key])game.keys[m[e.key]]=true;
- if(e.key==='e'||e.key==='Enter')interact();
-});
-addEventListener('keyup',e=>{
- const m={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};
- if(m[e.key])game.keys[m[e.key]]=false;
-});
+  addDoor();
 
-function nearestFrame(){
-  const g=roomGeometry(), p=game.player;
-  let best=null,bd=999;
-  if(game.room===1){
-    for(let i=0;i<10;i++){
-      const z=9.5-i*2.0;
-      for(const x of [-g.w/2+.18,g.w/2-.18]){
-        const d=Math.hypot(p.x-x,p.z-z);
-        if(d<bd){bd=d;best={frame:game.frames[i],d,x,z};}
-      }
-    }
-  }else{
-    const positions=[];
-    for(let i=0;i<game.frames.length;i++){
-      const a=i/game.frames.length*Math.PI*2;
-      positions.push({x:Math.cos(a)*(g.w/2-.25),z:Math.sin(a)*(g.d/2-.25)});
-    }
-    positions.forEach((pos,i)=>{
-      const d=Math.hypot(p.x-pos.x,p.z-pos.z);
-      if(d<bd){bd=d;best={frame:game.frames[i],d,x:pos.x,z:pos.z};}
-    });
+  const spots=[
+    [-6,3,-9.8,0],[-2,3,-9.8,0],[2,3,-9.8,0],[6,3,-9.8,0],
+    [-8,3,-3,Math.PI/2],[-8,3,2,Math.PI/2],
+    [8,3,-3,-Math.PI/2],[8,3,2,-Math.PI/2],
+    [-3,3,7,Math.PI],[3,3,7,Math.PI]
+  ];
+  spots.forEach((p,i)=>addArt(`images/room1-${String(i+1).padStart(2,"0")}.jpg`,p[0],p[1],p[2],p[3],i+1));
+}
+
+function addDoor(){
+  const o=new THREE.Mesh(
+    new THREE.BoxGeometry(3,4.5,.4),
+    new THREE.MeshStandardMaterial({color:0x080808})
+  );
+  o.position.set(0,2.25,10);
+  o.userData={type:"door"};
+  scene.add(o); objects.push(o);
+}
+
+function addArt(src,x,y,z,rot,n){
+  const loader=new THREE.TextureLoader();
+  loader.load(src,tex=>{
+    const o=new THREE.Mesh(
+      new THREE.PlaneGeometry(2.4,2.8),
+      new THREE.MeshBasicMaterial({map:tex})
+    );
+    o.position.set(x,y,z); o.rotation.y=rot;
+    o.userData={
+      type:"art",image:src,title:`Karya ${n}`,
+      clue:"Perhatikan karya ini. Nanti clue sebenarnya akan kita masukkan berdasarkan karya Zizi."
+    };
+    scene.add(o); objects.push(o);
+  });
+}
+
+function buildRoom2(){
+  clearRoom();
+  room=2;
+  camera.position.set(0,1.7,7);
+  scene.add(new THREE.Mesh(
+    new THREE.PlaneGeometry(20,20),
+    new THREE.MeshStandardMaterial({color:0x151515})
+  ));
+  scene.children[scene.children.length-1].rotation.x=-Math.PI/2;
+  wall(new THREE.BoxGeometry(20,5,.3),[0,2.5,-10]);
+  wall(new THREE.BoxGeometry(.3,5,20),[-10,2.5,0]);
+  wall(new THREE.BoxGeometry(.3,5,20),[10,2.5,0]);
+  wall(new THREE.BoxGeometry(20,5,.3),[0,2.5,10]);
+
+  for(let i=1;i<=35;i++){
+    const a=(i/35)*Math.PI*2, r=8;
+    const x=Math.cos(a)*r,z=Math.sin(a)*r;
+    addArt(`images/room2-${String(i).padStart(2,"0")}.jpg`,x,3,z,Math.atan2(-x,-z),i);
   }
-  return best;
+  addSuitcase();
+}
+
+function addSuitcase(){
+  const o=new THREE.Mesh(
+    new THREE.BoxGeometry(2.5,1.6,.7),
+    new THREE.MeshStandardMaterial({color:0x222222})
+  );
+  o.position.set(0,.9,-2);
+  o.userData={type:"suitcase"};
+  scene.add(o); objects.push(o);
+}
+
+function setupKeyboard(){
+  addEventListener("keydown",e=>{
+    if(e.key.toLowerCase() in keys) keys[e.key.toLowerCase()]=true;
+    if(e.key.toLowerCase()==="e") interact();
+  });
+  addEventListener("keyup",e=>{
+    if(e.key.toLowerCase() in keys) keys[e.key.toLowerCase()]=false;
+  });
+}
+
+function setupMouse(){
+  renderer.domElement.addEventListener("click",()=>{
+    if(innerWidth>700) renderer.domElement.requestPointerLock();
+  });
+  document.addEventListener("mousemove",e=>{
+    if(document.pointerLockElement!==renderer.domElement)return;
+    yaw-=e.movementX*.002;
+    pitch=Math.max(-1.35,Math.min(1.35,pitch-e.movementY*.002));
+  });
+}
+
+function setupTouch(){
+  let lx=null,ly=null;
+  $("look").addEventListener("touchstart",e=>{
+    lx=e.touches[0].clientX;ly=e.touches[0].clientY;
+  },{passive:true});
+  $("look").addEventListener("touchmove",e=>{
+    if(lx===null)return;
+    const t=e.touches[0];
+    yaw-=(t.clientX-lx)*.008;
+    pitch=Math.max(-1.35,Math.min(1.35,pitch-(t.clientY-ly)*.008));
+    lx=t.clientX;ly=t.clientY;
+  },{passive:true});
+  $("look").addEventListener("touchend",()=>{lx=ly=null});
+
+  let active=false;
+  const joy=$("joy"),knob=$("knob");
+  function move(x,y){
+    const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    let dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy),max=45;
+    if(d>max){dx=dx/d*max;dy=dy/d*max}
+    joyX=dx/max;joyY=dy/max;
+    knob.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
+  }
+  joy.addEventListener("touchstart",e=>{active=true;move(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+  joy.addEventListener("touchmove",e=>{if(active)move(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+  joy.addEventListener("touchend",()=>{active=false;joyX=joyY=0;knob.style.transform="translate(-50%,-50%)"});
+}
+
+function findNearest(){
+  nearest=null;let best=2.8;
+  objects.forEach(o=>{
+    const d=camera.position.distanceTo(o.position);
+    if(d<best){best=d;nearest=o}
+  });
+  $("interact").style.display=nearest?"block":"none";
 }
 
 function interact(){
- if(!game.started)return;
- const g=roomGeometry(),p=game.player;
- const nf=nearestFrame();
- if(nf && nf.d<1.15){
-   game.visited.add(nf.frame.id);
-   if(game.room===1){
-     document.getElementById('progress').textContent=Math.min(10,game.visited.size)+' / 10';
-     showHint(`${nf.frame.title} — perhatikan detail karya ini.`,3000);
-   }else{
-     showHint(`${nf.frame.title} — mungkin ada sesuatu yang kamu lewatkan.`,3000);
-   }
-   return;
- }
- const doorDist=game.room===1?Math.hypot(p.x,p.z-(-12.2)):Math.hypot(p.x,p.z-(-7.2));
- if(game.room===1 && doorDist<1.7){openPassword(1);return;}
- if(game.room===2 && Math.hypot(p.x,p.z)<1.5){openPassword(2);return;}
+  if(!nearest)return;
+  const t=nearest.userData.type;
+  if(t==="art"){
+    $("artImg").src=nearest.userData.image;
+    $("artTitle").textContent=nearest.userData.title;
+    $("artClue").textContent=nearest.userData.clue;
+    $("artModal").classList.add("show");
+  } else if(t==="door"){
+    $("passwordModal").classList.add("show");
+  } else if(t==="suitcase"){
+    $("suitcaseModal").classList.add("show");
+  }
 }
 
-function openPassword(which){
- document.getElementById('password').classList.remove('hidden');
- document.getElementById('passInput').value='';
- document.getElementById('passError').textContent='';
- if(which===1){
-   document.getElementById('doorLabel').textContent='PINTU 13';
-   document.getElementById('clueText').textContent='Clue: bunga indah. Password tersembunyi dari karya-karya yang baru kamu lihat.';
- }else{
-   document.getElementById('doorLabel').textContent='KOPER';
-   document.getElementById('clueText').textContent='Password kedua. Petunjuknya ada di dalam pengalaman ini.';
- }
- document.getElementById('passInput').focus();
+function closeModal(id){$(id).classList.remove("show")}
+
+function checkDoor(){
+  const v=$("password").value.trim().toUpperCase();
+  if(v==="CATALEYA"){
+    closeModal("passwordModal");
+    buildRoom2();
+  } else $("passwordError").textContent="Password salah.";
 }
 
-document.getElementById('passBtn').onclick=checkPassword;
-document.getElementById('passInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkPassword()});
-
-function checkPassword(){
- const val=document.getElementById('passInput').value.trim().toLowerCase();
- if(game.room===1){
-   if(val==='cataleya'){
-     document.getElementById('password').classList.add('hidden');
-     game.room=2;
-     game.frames=frameList(35,11);
-     game.visited=new Set();
-     game.player={x:0,z:6,speed:.085};
-     document.getElementById('roomTitle').textContent='RUANG 02';
-     document.getElementById('progress').textContent='0 / 35';
-     showHint('Pintu terbuka. Ruangan berikutnya menunggu.',3500);
-   }else{
-     document.getElementById('passError').textContent='Password salah.';
-     resetRoom();
-   }
- }else{
-   if(val==='love is a kind of crime'){
-     document.getElementById('password').classList.add('hidden');
-     document.getElementById('letter').style.display='flex';
-     showHint('Koper terbuka.',2500);
-   }else{
-     document.getElementById('passError').textContent='Password salah. Coba lagi.';
-     resetRoom();
-   }
- }
+function checkSuitcase(){
+  const v=$("suitcasePassword").value.trim().toUpperCase();
+  if(v==="LOVE IS A KIND OF CRIME"){
+    closeModal("suitcaseModal");
+    $("letterModal").classList.add("show");
+  } else $("suitcaseError").textContent="Koper masih terkunci.";
 }
 
-document.getElementById('closeLetter').onclick=()=>document.getElementById('letter').style.display='none';
-
-function update(){
- if(!game.started || !document.getElementById('password').classList.contains('hidden') || document.getElementById('letter').style.display==='flex')return;
- const g=roomGeometry(),p=game.player;
- let dz=(game.keys.up?1:0)-(game.keys.down?1:0);
- let dx=(game.keys.right?1:0)-(game.keys.left?1:0);
- if(dx||dz){
-   const l=Math.hypot(dx,dz);dx/=l;dz/=l;
-   const c=Math.cos(game.yaw),s=Math.sin(game.yaw);
-   p.x+=(dx*c+dz*s)*p.speed;
-   p.z+=(-dx*s+dz*c)*p.speed;
- }
- p.x=Math.max(-g.w/2+.55,Math.min(g.w/2-.55,p.x));
- p.z=Math.max(-g.d/2+.55,Math.min(g.d/2-.55,p.z));
+function move(dt){
+  const f=(keys.w?1:0)-(keys.s?1:0)-joyY;
+  const s=(keys.d?1:0)-(keys.a?1:0)+joyX;
+  const len=Math.hypot(f,s)||1;
+  const speed=4*dt;
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  camera.position.addScaledVector(forward,(f/len)*speed);
+  camera.position.addScaledVector(right,(s/len)*speed);
+  camera.position.x=Math.max(-8.5,Math.min(8.5,camera.position.x));
+  camera.position.z=Math.max(-8.5,Math.min(8.5,camera.position.z));
+  camera.position.y=1.7;
+  camera.rotation.order="YXZ";
+  camera.rotation.y=yaw;
+  camera.rotation.x=pitch;
 }
 
-function project(x,z){
- const g=roomGeometry(),p=game.player;
- const dx=x-p.x,dz=z-p.z;
- const c=Math.cos(game.yaw),s=Math.sin(game.yaw);
- const vx=dx*c+dz*s;
- const vz=-dx*s+dz*c;
- if(vz<=.2)return null;
- const f=Math.min(W,H)*.9;
- return {x:W/2+(vx/vz)*f,y:H*.48,vz,f};
+function resize(){
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
 }
 
-function drawFrame(x,z,src,label){
- const q=project(x,z);if(!q)return;
- const scale=Math.min(1.8,Math.max(.18,7/q.vz));
- const fw=85*scale,fh=105*scale;
- ctx.fillStyle='#080808';
- ctx.fillRect(q.x-fw/2,q.y-fh/2,fw,fh);
- ctx.strokeStyle='#aaa';ctx.lineWidth=2;
- ctx.strokeRect(q.x-fw/2,q.y-fh/2,fw,fh);
- ctx.fillStyle='#222';
- ctx.fillRect(q.x-fw/2+6,q.y-fh/2+6,fw-12,fh-12);
- const img=new Image();img.src=src;
- if(img.complete && img.naturalWidth){
-   ctx.drawImage(img,q.x-fw/2+7,q.y-fh/2+7,fw-14,fh-14);
- }
- ctx.fillStyle='#aaa';ctx.font='9px Arial';ctx.textAlign='center';
- ctx.fillText(label,q.x,q.y+fh/2+13);
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.05);
+  move(dt);findNearest();renderer.render(scene,camera);
 }
-
-function draw(){
- ctx.clearRect(0,0,W,H);
- const g=roomGeometry();
-
- const grad=ctx.createLinearGradient(0,0,0,H);
- grad.addColorStop(0,'#050505');grad.addColorStop(.55,'#171717');grad.addColorStop(1,'#080808');
- ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
-
- // floor
- ctx.fillStyle='#111';ctx.fillRect(0,H*.55,W,H*.45);
- ctx.strokeStyle='#282828';ctx.lineWidth=1;
- for(let i=1;i<10;i++){
-   const y=H*.55+(i*i/100)*H*.45;
-   ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
- }
-
- // walls / frames
- if(game.room===1){
-   for(let i=0;i<10;i++){
-     const z=9.5-i*2.0;
-     drawFrame(-g.w/2+.12,z,game.frames[i].src,game.frames[i].title);
-     drawFrame(g.w/2-.12,z,game.frames[i].src,game.frames[i].title);
-   }
-   const door=project(0,-g.d/2+.1);
-   if(door){
-     const sc=Math.min(2.3,Math.max(.3,8/door.vz));
-     ctx.fillStyle='#0d0d0d';ctx.fillRect(door.x-55*sc,door.y-110*sc,110*sc,140*sc);
-     ctx.strokeStyle='#777';ctx.strokeRect(door.x-55*sc,door.y-110*sc,110*sc,140*sc);
-     ctx.fillStyle='#aaa';ctx.font=`${12*sc}px Arial`;ctx.textAlign='center';ctx.fillText('13',door.x,door.y-125*sc);
-   }
- }else{
-   for(let i=0;i<35;i++){
-     const a=i/35*Math.PI*2;
-     drawFrame(Math.cos(a)*(g.w/2-.25),Math.sin(a)*(g.d/2-.25),game.frames[i].src,game.frames[i].title);
-   }
-   // central table + suitcase
-   const table=project(0,0);
-   if(table){
-     const sc=Math.min(3,Math.max(.3,7/table.vz));
-     ctx.fillStyle='#333';ctx.fillRect(table.x-55*sc,table.y+25*sc,110*sc,12*sc);
-     ctx.fillStyle='#080808';ctx.fillRect(table.x-30*sc,table.y-8*sc,60*sc,35*sc);
-     ctx.strokeStyle='#aaa';ctx.strokeRect(table.x-30*sc,table.y-8*sc,60*sc,35*sc);
-     ctx.fillStyle='#aaa';ctx.font=`${9*sc}px Arial`;ctx.textAlign='center';ctx.fillText('KOPER',table.x,table.y+45*sc);
-   }
- }
-}
-
-function loop(){update();draw();requestAnimationFrame(loop)}
-loop();
 </script>
 </body>
-</html>
+</html>'''
+
+readme = """# GAME ZIZI — 13
+
+Game 3D first-person sederhana untuk GitHub Pages.
+
+## Folder
+- `index.html` = kode utama game
+- `images/room1-01.jpg` sampai `room1-10.jpg` = karya ruang 1
+- `images/room2-01.jpg` sampai `room2-35.jpg` = karya ruang 2
+- `audio/you-without-end.mp3` = musik
+
+## Password testing
+- Pintu: `CATALEYA`
+- Koper: `LOVE IS A KIND OF CRIME`
+
+Password dan clue ini hanya sementara untuk testing. Nanti diganti berdasarkan karya-karya Zizi.
+"""
+
+open(root + "/index.html","w",encoding="utf-8").write(html)
+open(root + "/README.md","w",encoding="utf-8").write(readme)
+open(root + "/images/PUT_IMAGES_HERE.txt","w",encoding="utf-8").write(
+    "Masukkan gambar karya ke folder ini dengan nama room1-01.jpg ... room1-10.jpg dan room2-01.jpg ... room2-35.jpg."
+)
+open(root + "/audio/PUT_AUDIO_HERE.txt","w",encoding="utf-8").write(
+    "Masukkan musik dengan nama you-without-end.mp3."
+)
+
+zip_path="/mnt/data/GAME-ZIZI-GITHUB.zip"
+with zipfile.ZipFile(zip_path,"w",zipfile.ZIP_DEFLATED) as z:
+    for dp,_,fs in os.walk(root):
+        for f in fs:
+            p=os.path.join(dp,f)
+            z.write(p,os.path.relpath(p,root))
+
+zip_path
