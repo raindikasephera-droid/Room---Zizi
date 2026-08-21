@@ -1,131 +1,253 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>13 — Zizi</title>
 
-    <title>13</title>
+<style>
+*{
+    box-sizing:border-box;
+    -webkit-tap-highlight-color:transparent;
+}
 
-    <style>
+html,body{
+    margin:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#171310;
+    color:#eee;
+    font-family:Georgia,serif;
+}
 
-        * {
-            box-sizing: border-box;
-        }
+canvas{
+    display:block;
+}
 
-        html, body {
-            margin: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background: #222;
-        }
+#intro{
+    position:fixed;
+    inset:0;
+    z-index:100;
+    background:#15110e;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+}
 
-        canvas {
-            display: block;
-        }
+#intro h1{
+    margin:0 0 20px;
+    font-size:90px;
+    font-weight:normal;
+    letter-spacing:8px;
+}
 
-        #start {
-            position: fixed;
-            inset: 0;
+#intro p{
+    margin:8px 0;
+    color:#aaa;
+    line-height:1.7;
+}
 
-            background: #171717;
-            color: white;
+#startButton{
+    margin-top:25px;
+    padding:14px 42px;
+    border:0;
+    background:#eee;
+    color:#171310;
+    font:inherit;
+    cursor:pointer;
+}
 
-            display: flex;
-            justify-content: center;
-            align-items: center;
+#crosshair{
+    position:fixed;
+    left:50%;
+    top:50%;
+    width:5px;
+    height:5px;
+    border-radius:50%;
+    background:white;
+    transform:translate(-50%,-50%);
+    z-index:10;
+    pointer-events:none;
+}
 
-            text-align: center;
+#status{
+    position:fixed;
+    left:50%;
+    bottom:25px;
+    transform:translateX(-50%);
+    padding:9px 15px;
+    background:rgba(0,0,0,.55);
+    color:#ddd;
+    font:13px Arial,sans-serif;
+    z-index:10;
+    opacity:.8;
+}
 
-            z-index: 10;
+#interact{
+    position:fixed;
+    right:28px;
+    bottom:35px;
+    width:92px;
+    height:92px;
+    border-radius:50%;
+    border:1px solid #aaa;
+    background:rgba(20,20,20,.75);
+    color:white;
+    z-index:30;
+    display:none;
+    font-size:12px;
+}
 
-            font-family: Georgia, serif;
-        }
+#joystick{
+    position:fixed;
+    left:25px;
+    bottom:28px;
+    width:125px;
+    height:125px;
+    border:1px solid rgba(255,255,255,.4);
+    border-radius:50%;
+    background:rgba(255,255,255,.05);
+    z-index:30;
+    display:none;
+}
 
-        #start h1 {
-            font-size: 80px;
-            font-weight: normal;
-            margin: 0 0 20px;
-        }
+#joystickKnob{
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:52px;
+    height:52px;
+    border-radius:50%;
+    background:rgba(255,255,255,.25);
+    transform:translate(-50%,-50%);
+}
 
-        #start p {
-            color: #aaa;
-            margin: 8px;
-        }
+#lookArea{
+    position:fixed;
+    right:0;
+    top:0;
+    width:70%;
+    height:75%;
+    z-index:20;
+    display:none;
+}
 
-        #start button {
-            margin-top: 25px;
+.modal{
+    position:fixed;
+    inset:0;
+    z-index:80;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:25px;
+    background:rgba(0,0,0,.86);
+}
 
-            padding: 14px 40px;
+.modal.show{
+    display:flex;
+}
 
-            border: none;
+.panel{
+    width:min(720px,100%);
+    max-height:90vh;
+    overflow:auto;
+    text-align:center;
+}
 
-            background: white;
-            color: black;
+.panel img{
+    max-width:100%;
+    max-height:60vh;
+    object-fit:contain;
+    box-shadow:0 10px 40px rgba(0,0,0,.5);
+}
 
-            font-size: 16px;
+.panel h2{
+    font-weight:normal;
+    margin:20px 0 10px;
+}
 
-            cursor: pointer;
-        }
+.panel p{
+    color:#ccc;
+    line-height:1.7;
+}
 
-        #crosshair {
+.panel input{
+    width:100%;
+    padding:14px;
+    margin-top:12px;
+    background:#111;
+    border:1px solid #666;
+    color:white;
+    text-align:center;
+    font:inherit;
+    outline:none;
+}
 
-            position: fixed;
+.modalButton{
+    padding:13px 30px;
+    margin-top:15px;
+    border:0;
+    background:#eee;
+    color:#171310;
+    font:inherit;
+}
 
-            left: 50%;
-            top: 50%;
+.letter{
+    max-width:720px;
+    padding:45px;
+    background:#eee8da;
+    color:#17130f;
+    line-height:1.9;
+    text-align:left;
+    box-shadow:0 20px 70px rgba(0,0,0,.6);
+}
 
-            width: 6px;
-            height: 6px;
+.letter h2{
+    color:#17130f;
+}
 
-            transform: translate(-50%, -50%);
+.letter p{
+    color:#25201b;
+}
 
-            border-radius: 50%;
+.small{
+    font:12px Arial,sans-serif;
+    color:#888!important;
+}
 
-            background: white;
+@media(max-width:700px){
 
-            z-index: 5;
+    #joystick,
+    #lookArea{
+        display:block;
+    }
 
-            pointer-events: none;
-        }
+    #status{
+        bottom:165px;
+    }
 
-        #info {
+    #intro h1{
+        font-size:65px;
+    }
 
-            position: fixed;
-
-            bottom: 25px;
-            left: 50%;
-
-            transform: translateX(-50%);
-
-            color: white;
-
-            background: rgba(0,0,0,.5);
-
-            padding: 10px 18px;
-
-            font-family: Heltivica, sans-serif;
-
-            font-size: 14px;
-
-            z-index: 5;
-        }
-
-    </style>
+}
+</style>
 </head>
 
 <body>
 
+<!-- INTRO -->
 
-<div id="start">
+<div id="intro">
 
     <div>
 
         <h1>13</h1>
 
         <p>
-            Ada sesuatu yang tertinggal
+            Ada sesuatu yang tertinggal<br>
             di dalam ruangan ini.
         </p>
 
@@ -144,66 +266,265 @@
 
 <div id="crosshair"></div>
 
-
-<div id="info">
-    Klik layar lalu gunakan W A S D untuk berjalan.
+<div id="status">
+    Klik layar untuk melihat sekeliling · W A S D untuk berjalan · E untuk berinteraksi
 </div>
+
+
+<!-- MOBILE -->
+
+<div id="joystick">
+    <div id="joystickKnob"></div>
+</div>
+
+<div id="lookArea"></div>
+
+<button id="interact">
+    LIHAT
+</button>
+
+
+<!-- KARYA -->
+
+<div class="modal" id="artModal">
+
+    <div class="panel">
+
+        <img id="artImage">
+
+        <h2 id="artTitle">
+            Karya
+        </h2>
+
+        <p id="artDescription">
+        </p>
+
+        <button
+            class="modalButton"
+            onclick="closeModal('artModal')">
+            KEMBALI
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- PINTU -->
+
+<div class="modal" id="doorModal">
+
+    <div class="panel">
+
+        <h2>Pintu</h2>
+
+        <p>
+            Di permukaannya tidak ada tulisan apa pun.
+            Hanya sebuah celah kecil untuk kunci.
+        </p>
+
+        <p>
+            Rasanya pintu ini tidak meminta kunci.
+            Ia meminta sesuatu yang sudah kamu temukan.
+        </p>
+
+        <input
+            id="doorPassword"
+            placeholder="masukkan kata yang kamu temukan">
+
+        <button
+            class="modalButton"
+            onclick="tryDoor()">
+            BUKA
+        </button>
+
+        <p id="doorMessage"></p>
+
+    </div>
+
+</div>
+
+
+<!-- KOPER -->
+
+<div class="modal" id="caseModal">
+
+    <div class="panel">
+
+        <h2>Koper</h2>
+
+        <p>
+            Koper itu sudah lama diletakkan di sana.
+            Tidak ada nama.
+            Tidak ada label.
+            Tidak ada tanda siapa pemiliknya.
+        </p>
+
+        <p>
+            Debu tipis menempel di permukaannya,
+            tetapi kuncinya masih terpasang.
+        </p>
+
+        <p>
+            Aneh.
+            Rasanya benda ini memang sengaja menunggumu.
+        </p>
+
+        <input
+            id="casePassword"
+            placeholder="kata sandi">
+
+        <button
+            class="modalButton"
+            onclick="tryCase()">
+            COBA BUKA
+        </button>
+
+        <p id="caseMessage"></p>
+
+    </div>
+
+</div>
+
+
+<!-- SURAT -->
+
+<div class="modal" id="letterModal">
+
+    <div class="letter">
+
+        <h2>Zi,</h2>
+
+        <p>
+            kita pernah begitu dekat sampai tubuh kehilangan sopan santunnya.
+        </p>
+
+        <p>
+            Ada ludah, keringat, air mata, makanan yang dimakan buru-buru,
+            kamar yang pengap, dan dua manusia yang waktu itu mengira
+            kedekatan akan membuat semuanya bertahan selamanya.
+        </p>
+
+        <p>
+            Ternyata tidak.
+        </p>
+
+        <p>
+            Ada hal-hal yang selesai bukan karena tidak pernah berarti,
+            tetapi karena memang sudah sampai pada akhirnya.
+        </p>
+
+        <p>
+            Aku tidak membuat tempat ini supaya kamu kembali.
+        </p>
+
+        <p>
+            Aku cuma ingin meninggalkan sesuatu yang tidak sempat
+            kita bicarakan dengan baik.
+        </p>
+
+        <p>
+            Terima kasih untuk semua yang pernah terjadi.
+        </p>
+
+        <p>
+            Semoga hidupmu baik-baik saja.
+        </p>
+
+        <p>
+            — R
+        </p>
+
+    </div>
+
+</div>
+
+
+<audio id="music" loop>
+    <source src="audio/you-without-end.mp3" type="audio/mpeg">
+</audio>
 
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 
-
 <script>
+
+/* =========================================================
+   BASIC
+========================================================= */
 
 let scene;
 let camera;
 let renderer;
+let clock;
 
-let keys = {};
+let currentRoom = 1;
 
 let yaw = 0;
 let pitch = 0;
 
-let clock;
+let nearestObject = null;
+
+let objects = [];
+
+let joystickX = 0;
+let joystickY = 0;
+
+const keys = {
+    w:false,
+    a:false,
+    s:false,
+    d:false
+};
+
+const $ = id => document.getElementById(id);
 
 
-document
-.getElementById("startButton")
-.addEventListener("click", startGame);
+/* =========================================================
+   START
+========================================================= */
+
+$("#startButton").addEventListener(
+    "click",
+    startGame
+);
 
 
-function startGame() {
+function startGame(){
 
-    document
-    .getElementById("start")
-    .style.display = "none";
+    $("#intro").style.display = "none";
+
+    const music = $("#music");
+
+    music.volume = 0.3;
+
+    music.play().catch(() => {});
 
     createGame();
 
 }
 
 
-function createGame() {
+/* =========================================================
+   CREATE GAME
+========================================================= */
+
+function createGame(){
 
     clock = new THREE.Clock();
 
 
-    // SCENE
-
     scene = new THREE.Scene();
 
     scene.background =
-        new THREE.Color(0x8d8d8d);
+        new THREE.Color(0x70665b);
 
-
-    // CAMERA
 
     camera =
         new THREE.PerspectiveCamera(
-            70,
+            72,
             window.innerWidth /
             window.innerHeight,
-
             0.1,
             100
         );
@@ -211,16 +532,14 @@ function createGame() {
 
     camera.position.set(
         0,
-        1.7,
+        1.65,
         7
     );
 
 
-    // RENDERER
-
     renderer =
         new THREE.WebGLRenderer({
-            antialias: true
+            antialias:true
         });
 
 
@@ -231,8 +550,14 @@ function createGame() {
 
 
     renderer.setPixelRatio(
-        Math.min(window.devicePixelRatio, 2)
+        Math.min(
+            window.devicePixelRatio,
+            2
+        )
     );
+
+
+    renderer.shadowMap.enabled = true;
 
 
     document.body.appendChild(
@@ -240,163 +565,62 @@ function createGame() {
     );
 
 
-    // LIGHT
+    /*
+        LIGHTING
+    */
 
-    const ambient =
-        new THREE.AmbientLight(
-            0xffffff,
-            1.5
+    const hemisphere =
+        new THREE.HemisphereLight(
+            0xfff1d7,
+            0x4b4037,
+            1.8
         );
 
-    scene.add(ambient);
+    scene.add(hemisphere);
 
 
-    const light =
+    const mainLight =
+        new THREE.DirectionalLight(
+            0xffdfb0,
+            2
+        );
+
+    mainLight.position.set(
+        2,
+        7,
+        4
+    );
+
+    mainLight.castShadow = true;
+
+    scene.add(mainLight);
+
+
+    const roomLight =
         new THREE.PointLight(
-            0xffffff,
+            0xffc98c,
             2,
-            30
+            25
         );
 
-    light.position.set(
+    roomLight.position.set(
         0,
-        4,
-        2
-    );
-
-    scene.add(light);
-
-
-    // FLOOR
-
-    const floor =
-        new THREE.Mesh(
-
-            new THREE.PlaneGeometry(
-                20,
-                20
-            ),
-
-            new THREE.MeshStandardMaterial({
-                color: 0x666666
-            })
-
-        );
-
-
-    floor.rotation.x =
-        -Math.PI / 2;
-
-
-    scene.add(floor);
-
-
-    // BACK WALL
-
-    createWall(
-        20,
-        5,
-        0.3,
-
-        0,
-        2.5,
-        -10
-    );
-
-
-    // LEFT WALL
-
-    createWall(
-        0.3,
-        5,
-        20,
-
-        -10,
-        2.5,
+        3.8,
         0
     );
 
-
-    // RIGHT WALL
-
-    createWall(
-        0.3,
-        5,
-        20,
-
-        10,
-        2.5,
-        0
-    );
+    scene.add(roomLight);
 
 
-    // FRONT WALL
-
-    createWall(
-        20,
-        5,
-        0.3,
-
-        0,
-        2.5,
-        10
-    );
+    buildRoomOne();
 
 
-    // CEILING
+    setupControls();
 
-    const ceiling =
-        new THREE.Mesh(
-
-            new THREE.PlaneGeometry(
-                20,
-                20
-            ),
-
-            new THREE.MeshStandardMaterial({
-                color: 0xaaaaaa
-            })
-
-        );
-
-
-    ceiling.rotation.x =
-        Math.PI / 2;
-
-    ceiling.position.y = 5;
-
-    scene.add(ceiling);
-
-
-    // EVENTS
 
     window.addEventListener(
         "resize",
         resize
-    );
-
-
-    window.addEventListener(
-        "keydown",
-        keyDown
-    );
-
-
-    window.addEventListener(
-        "keyup",
-        keyUp
-    );
-
-
-    renderer.domElement.addEventListener(
-        "click",
-        lockMouse
-    );
-
-
-    document.addEventListener(
-        "mousemove",
-        mouseMove
     );
 
 
@@ -405,111 +629,1350 @@ function createGame() {
 }
 
 
-function createWall(
+/* =========================================================
+   MATERIALS
+========================================================= */
+
+function wallMaterial(){
+
+    return new THREE.MeshStandardMaterial({
+        color:0xa49683,
+        roughness:.9
+    });
+
+}
+
+
+function floorMaterial(){
+
+    return new THREE.MeshStandardMaterial({
+        color:0x604b3c,
+        roughness:1
+    });
+
+}
+
+
+function ceilingMaterial(){
+
+    return new THREE.MeshStandardMaterial({
+        color:0xb9ad9b,
+        roughness:1
+    });
+
+}
+
+
+/* =========================================================
+   BOX
+========================================================= */
+
+function createBox(
     width,
     height,
     depth,
     x,
     y,
-    z
-) {
+    z,
+    material
+){
 
-    const wall =
+    const mesh =
         new THREE.Mesh(
-
             new THREE.BoxGeometry(
                 width,
                 height,
                 depth
             ),
-
-            new THREE.MeshStandardMaterial({
-                color: 0xc2b8a8
-            })
-
+            material
         );
 
 
-    wall.position.set(
+    mesh.position.set(
         x,
         y,
         z
     );
 
 
-    scene.add(wall);
+    mesh.castShadow = true;
+
+    mesh.receiveShadow = true;
+
+
+    scene.add(mesh);
+
+
+    return mesh;
 
 }
 
 
-function keyDown(event) {
+/* =========================================================
+   FLOOR TEXTURE
+========================================================= */
 
-    keys[
-        event.key.toLowerCase()
-    ] = true;
+function createFloorTexture(){
 
-}
-
-
-function keyUp(event) {
-
-    keys[
-        event.key.toLowerCase()
-    ] = false;
-
-}
-
-
-function lockMouse() {
-
-    if (
-        document.pointerLockElement
-        !== renderer.domElement
-    ) {
-
-        renderer.domElement.requestPointerLock();
-
-    }
-
-}
-
-
-function mouseMove(event) {
-
-    if (
-        document.pointerLockElement
-        !== renderer.domElement
-    ) {
-        return;
-    }
-
-
-    yaw -=
-        event.movementX *
-        0.002;
-
-
-    pitch -=
-        event.movementY *
-        0.002;
-
-
-    pitch =
-        Math.max(
-            -1.3,
-            Math.min(
-                1.3,
-                pitch
-            )
+    const canvas =
+        document.createElement(
+            "canvas"
         );
 
+    canvas.width = 512;
+    canvas.height = 512;
+
+
+    const ctx =
+        canvas.getContext("2d");
+
+
+    ctx.fillStyle =
+        "#604b3c";
+
+    ctx.fillRect(
+        0,
+        0,
+        512,
+        512
+    );
+
+
+    /*
+        pola papan kayu
+    */
+
+    for(
+        let y=0;
+        y<512;
+        y+=64
+    ){
+
+        ctx.fillStyle =
+            y % 128 === 0
+            ? "#705847"
+            : "#624c3d";
+
+        ctx.fillRect(
+            0,
+            y,
+            512,
+            64
+        );
+
+
+        ctx.strokeStyle =
+            "#49382d";
+
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            0,
+            y
+        );
+
+        ctx.lineTo(
+            512,
+            y
+        );
+
+        ctx.stroke();
+
+
+        for(
+            let x=0;
+            x<512;
+            x+=128
+        ){
+
+            ctx.beginPath();
+
+            ctx.moveTo(
+                x,
+                y
+            );
+
+            ctx.lineTo(
+                x,
+                y+64
+            );
+
+            ctx.stroke();
+
+        }
+
+    }
+
+
+    const texture =
+        new THREE.CanvasTexture(
+            canvas
+        );
+
+
+    texture.wrapS =
+        THREE.RepeatWrapping;
+
+    texture.wrapT =
+        THREE.RepeatWrapping;
+
+
+    texture.repeat.set(
+        5,
+        5
+    );
+
+
+    return texture;
+
 }
 
 
-function movePlayer(delta) {
+/* =========================================================
+   WALL TEXTURE
+========================================================= */
 
-    let speed =
-        4 * delta;
+function createWallTexture(){
+
+    const canvas =
+        document.createElement(
+            "canvas"
+        );
+
+    canvas.width = 512;
+    canvas.height = 512;
+
+
+    const ctx =
+        canvas.getContext("2d");
+
+
+    ctx.fillStyle =
+        "#a49683";
+
+    ctx.fillRect(
+        0,
+        0,
+        512,
+        512
+    );
+
+
+    /*
+        panel dinding
+    */
+
+    ctx.strokeStyle =
+        "#8a7b68";
+
+    ctx.lineWidth = 3;
+
+
+    for(
+        let y=0;
+        y<512;
+        y+=128
+    ){
+
+        ctx.strokeRect(
+            0,
+            y,
+            512,
+            128
+        );
+
+    }
+
+
+    for(
+        let x=0;
+        x<512;
+        x+=170
+    ){
+
+        ctx.strokeRect(
+            x,
+            0,
+            170,
+            512
+        );
+
+    }
+
+
+    const texture =
+        new THREE.CanvasTexture(
+            canvas
+        );
+
+
+    texture.wrapS =
+        THREE.RepeatWrapping;
+
+    texture.wrapT =
+        THREE.RepeatWrapping;
+
+
+    texture.repeat.set(
+        3,
+        2
+    );
+
+
+    return texture;
+
+}
+
+
+/* =========================================================
+   ROOM SHELL
+========================================================= */
+
+function buildRoomShell(){
+
+    /*
+        FLOOR
+    */
+
+    const floor =
+        createBox(
+            20,
+            .25,
+            20,
+            0,
+            -.13,
+            0,
+            new THREE.MeshStandardMaterial({
+                map:createFloorTexture(),
+                roughness:1
+            })
+        );
+
+
+    /*
+        WALLS
+    */
+
+    const wallMat =
+        new THREE.MeshStandardMaterial({
+            map:createWallTexture(),
+            roughness:.95
+        });
+
+
+    createBox(
+        20,
+        5,
+        .35,
+        0,
+        2.5,
+        -10,
+        wallMat
+    );
+
+
+    createBox(
+        .35,
+        5,
+        20,
+        -10,
+        2.5,
+        0,
+        wallMat
+    );
+
+
+    createBox(
+        .35,
+        5,
+        20,
+        10,
+        2.5,
+        0,
+        wallMat
+    );
+
+
+    /*
+        ATAP / PLAFON
+    */
+
+    createBox(
+        20,
+        .3,
+        20,
+        0,
+        5,
+        0,
+        ceilingMaterial()
+    );
+
+}
+
+
+/* =========================================================
+   CLEAR ROOM
+========================================================= */
+
+function clearRoom(){
+
+    const keep = [];
+
+    scene.children.forEach(
+        child => {
+
+            if(
+                child.isLight ||
+                child === camera
+            ){
+
+                keep.push(
+                    child
+                );
+
+            }
+
+        }
+    );
+
+
+    scene.children
+        .slice()
+        .forEach(
+            child => {
+
+                if(
+                    !keep.includes(
+                        child
+                    )
+                ){
+
+                    scene.remove(
+                        child
+                    );
+
+                }
+
+            }
+        );
+
+
+    objects = [];
+
+    nearestObject = null;
+
+}
+
+
+/* =========================================================
+   ROOM ONE
+========================================================= */
+
+function buildRoomOne(){
+
+    clearRoom();
+
+
+    currentRoom = 1;
+
+
+    camera.position.set(
+        0,
+        1.65,
+        7
+    );
+
+
+    buildRoomShell();
+
+
+    /*
+        PINTU
+    */
+
+    const door =
+        createBox(
+            3.2,
+            4.3,
+            .45,
+            0,
+            2.15,
+            9.75,
+            new THREE.MeshStandardMaterial({
+                color:0x3b2a21,
+                roughness:.8
+            })
+        );
+
+
+    door.userData.type =
+        "door";
+
+
+    objects.push(
+        door
+    );
+
+
+    /*
+        KARYA
+    */
+
+    const works = [
+
+        [-6,3,-9.78,0],
+
+        [-2,3,-9.78,0],
+
+        [2,3,-9.78,0],
+
+        [6,3,-9.78,0],
+
+        [-9.78,3,-3,Math.PI/2],
+
+        [-9.78,3,2,Math.PI/2],
+
+        [9.78,3,-3,-Math.PI/2],
+
+        [9.78,3,2,-Math.PI/2]
+
+    ];
+
+
+    works.forEach(
+        (position,index) => {
+
+            addArtwork(
+                "images/room1-" +
+                String(index+1)
+                .padStart(2,"0") +
+                ".jpg",
+
+                position[0],
+                position[1],
+                position[2],
+                position[3],
+
+                index+1
+            );
+
+        }
+    );
+
+
+    /*
+        FURNITURE
+    */
+
+    createBox(
+        2.5,
+        .75,
+        1,
+        -5,
+        .38,
+        4,
+        new THREE.MeshStandardMaterial({
+            color:0x513b2d
+        })
+    );
+
+
+    createBox(
+        1.5,
+        2.1,
+        .55,
+        -5,
+        1.45,
+        4,
+        new THREE.MeshStandardMaterial({
+            color:0x70513f
+        })
+    );
+
+
+    createBox(
+        2.5,
+        .75,
+        1,
+        5,
+        .38,
+        4,
+        new THREE.MeshStandardMaterial({
+            color:0x513b2d
+        })
+    );
+
+
+    createBox(
+        1.5,
+        2.1,
+        .55,
+        5,
+        1.45,
+        4,
+        new THREE.MeshStandardMaterial({
+            color:0x70513f
+        })
+    );
+
+}
+
+
+/* =========================================================
+   ARTWORK
+========================================================= */
+
+function addArtwork(
+    source,
+    x,
+    y,
+    z,
+    rotation,
+    number
+){
+
+    const loader =
+        new THREE.TextureLoader();
+
+
+    loader.load(
+
+        source,
+
+        texture => {
+
+            const frame =
+                new THREE.Mesh(
+                    new THREE.BoxGeometry(
+                        2.6,
+                        3,
+                        .15
+                    ),
+                    new THREE.MeshStandardMaterial({
+                        color:0x33271f
+                    })
+                );
+
+
+            frame.position.set(
+                x,
+                y,
+                z
+            );
+
+
+            frame.rotation.y =
+                rotation;
+
+
+            scene.add(
+                frame
+            );
+
+
+            const artwork =
+                new THREE.Mesh(
+                    new THREE.PlaneGeometry(
+                        2.25,
+                        2.65
+                    ),
+                    new THREE.MeshStandardMaterial({
+                        map:texture,
+                        roughness:.8
+                    })
+                );
+
+
+            artwork.position.set(
+                x,
+                y,
+                z
+            );
+
+
+            /*
+                geser sedikit keluar
+                dari frame
+            */
+
+            if(
+                Math.abs(
+                    Math.sin(rotation)
+                ) < .5
+            ){
+
+                artwork.position.z +=
+                    rotation === 0
+                    ? -.09
+                    : .09;
+
+            }else{
+
+                artwork.position.x +=
+                    rotation > 0
+                    ? -.09
+                    : .09;
+
+            }
+
+
+            artwork.rotation.y =
+                rotation;
+
+
+            artwork.userData = {
+
+                type:"art",
+
+                image:source,
+
+                title:
+                    "Karya " +
+                    number,
+
+                description:
+                    "Perhatikan karya ini baik-baik. " +
+                    "Detail kecil, bentuk, angka, " +
+                    "tanggal atau sesuatu yang tampak " +
+                    "tidak penting mungkin menyimpan petunjuk."
+
+            };
+
+
+            scene.add(
+                artwork
+            );
+
+
+            objects.push(
+                artwork
+            );
+
+        },
+
+        undefined,
+
+        () => {
+
+            /*
+                Kalau gambar belum dimasukkan,
+                frame tetap ada.
+            */
+
+            const frame =
+                new THREE.Mesh(
+                    new THREE.BoxGeometry(
+                        2.6,
+                        3,
+                        .15
+                    ),
+                    new THREE.MeshStandardMaterial({
+                        color:0x33271f
+                    })
+                );
+
+
+            frame.position.set(
+                x,
+                y,
+                z
+            );
+
+
+            frame.rotation.y =
+                rotation;
+
+
+            scene.add(
+                frame
+            );
+
+        }
+
+    );
+
+}
+
+
+/* =========================================================
+   ROOM TWO
+========================================================= */
+
+function buildRoomTwo(){
+
+    clearRoom();
+
+
+    currentRoom = 2;
+
+
+    camera.position.set(
+        0,
+        1.65,
+        7
+    );
+
+
+    buildRoomShell();
+
+
+    /*
+        RUANGAN KEDUA LEBIH TENANG
+    */
+
+    const rug =
+        createBox(
+            5,
+            .08,
+            3,
+            0,
+            .04,
+            -1,
+            new THREE.MeshStandardMaterial({
+                color:0x57443a
+            })
+        );
+
+
+    rug.rotation.y =
+        .12;
+
+
+    /*
+        16 KARYA
+    */
+
+    for(
+        let i=1;
+        i<=16;
+        i++
+    ){
+
+        const angle =
+            (i/16) *
+            Math.PI *
+            2;
+
+
+        const radius = 8;
+
+
+        const x =
+            Math.cos(angle) *
+            radius;
+
+
+        const z =
+            Math.sin(angle) *
+            radius;
+
+
+        const rotation =
+            Math.atan2(
+                -x,
+                -z
+            );
+
+
+        addArtwork(
+            "images/room2-" +
+            String(i)
+            .padStart(2,"0") +
+            ".jpg",
+
+            x,
+            3,
+            z,
+
+            rotation,
+
+            i
+        );
+
+    }
+
+
+    /*
+        KOPER
+    */
+
+    const suitcase =
+        createBox(
+            2.7,
+            1.5,
+            .8,
+            0,
+            .8,
+            -2,
+            new THREE.MeshStandardMaterial({
+                color:0x433a34,
+                roughness:.85
+            })
+        );
+
+
+    suitcase.userData.type =
+        "suitcase";
+
+
+    objects.push(
+        suitcase
+    );
+
+
+    /*
+        HANDLE
+    */
+
+    const handle =
+        createBox(
+            .9,
+            .15,
+            .15,
+            0,
+            1.62,
+            -2,
+            new THREE.MeshStandardMaterial({
+                color:0x1d1b19,
+                metalness:.5,
+                roughness:.4
+            })
+        );
+
+
+    handle.userData.type =
+        "decoration";
+
+}
+
+
+/* =========================================================
+   CONTROLS
+========================================================= */
+
+function setupControls(){
+
+    window.addEventListener(
+        "keydown",
+        event => {
+
+            const key =
+                event.key.toLowerCase();
+
+
+            if(
+                key in keys
+            ){
+
+                keys[key] =
+                    true;
+
+            }
+
+
+            if(
+                key === "e"
+            ){
+
+                interact();
+
+            }
+
+        }
+    );
+
+
+    window.addEventListener(
+        "keyup",
+        event => {
+
+            const key =
+                event.key.toLowerCase();
+
+
+            if(
+                key in keys
+            ){
+
+                keys[key] =
+                    false;
+
+            }
+
+        }
+    );
+
+
+    /*
+        MOUSE
+    */
+
+    renderer.domElement.addEventListener(
+        "click",
+        () => {
+
+            if(
+                window.innerWidth > 700
+            ){
+
+                renderer.domElement
+                    .requestPointerLock();
+
+            }
+
+        }
+    );
+
+
+    document.addEventListener(
+        "mousemove",
+        event => {
+
+            if(
+                document.pointerLockElement
+                !== renderer.domElement
+            ){
+
+                return;
+
+            }
+
+
+            yaw -=
+                event.movementX *
+                .002;
+
+
+            pitch -=
+                event.movementY *
+                .002;
+
+
+            pitch =
+                Math.max(
+                    -1.3,
+                    Math.min(
+                        1.3,
+                        pitch
+                    )
+                );
+
+        }
+    );
+
+
+    setupMobile();
+
+}
+
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+function setupMobile(){
+
+    const joystick =
+        $("#joystick");
+
+    const knob =
+        $("#joystickKnob");
+
+
+    let active =
+        false;
+
+
+    function moveJoystick(
+        x,
+        y
+    ){
+
+        const rect =
+            joystick.getBoundingClientRect();
+
+
+        const centerX =
+            rect.left +
+            rect.width/2;
+
+
+        const centerY =
+            rect.top +
+            rect.height/2;
+
+
+        let dx =
+            x-centerX;
+
+
+        let dy =
+            y-centerY;
+
+
+        const max =
+            45;
+
+
+        const distance =
+            Math.hypot(
+                dx,
+                dy
+            );
+
+
+        if(
+            distance > max
+        ){
+
+            dx =
+                dx /
+                distance *
+                max;
+
+
+            dy =
+                dy /
+                distance *
+                max;
+
+        }
+
+
+        joystickX =
+            dx/max;
+
+
+        joystickY =
+            dy/max;
+
+
+        knob.style.transform =
+            `translate(
+                calc(-50% + ${dx}px),
+                calc(-50% + ${dy}px)
+            )`;
+
+    }
+
+
+    joystick.addEventListener(
+        "touchstart",
+        event => {
+
+            active =
+                true;
+
+
+            moveJoystick(
+                event.touches[0].clientX,
+                event.touches[0].clientY
+            );
+
+        },
+        {
+            passive:true
+        }
+    );
+
+
+    joystick.addEventListener(
+        "touchmove",
+        event => {
+
+            if(
+                !active
+            ){
+
+                return;
+
+            }
+
+
+            moveJoystick(
+                event.touches[0].clientX,
+                event.touches[0].clientY
+            );
+
+        },
+        {
+            passive:true
+        }
+    );
+
+
+    joystick.addEventListener(
+        "touchend",
+        () => {
+
+            active =
+                false;
+
+
+            joystickX =
+                0;
+
+
+            joystickY =
+                0;
+
+
+            knob.style.transform =
+                "translate(-50%,-50%)";
+
+        }
+    );
+
+
+    /*
+        LOOK
+    */
+
+    const lookArea =
+        $("#lookArea");
+
+
+    let lastX =
+        null;
+
+
+    let lastY =
+        null;
+
+
+    lookArea.addEventListener(
+        "touchstart",
+        event => {
+
+            lastX =
+                event.touches[0].clientX;
+
+
+            lastY =
+                event.touches[0].clientY;
+
+        },
+        {
+            passive:true
+        }
+    );
+
+
+    lookArea.addEventListener(
+        "touchmove",
+        event => {
+
+            if(
+                lastX === null
+            ){
+
+                return;
+
+            }
+
+
+            const x =
+                event.touches[0].clientX;
+
+
+            const y =
+                event.touches[0].clientY;
+
+
+            yaw -=
+                (x-lastX) *
+                .008;
+
+
+            pitch -=
+                (y-lastY) *
+                .008;
+
+
+            pitch =
+                Math.max(
+                    -1.3,
+                    Math.min(
+                        1.3,
+                        pitch
+                    )
+                );
+
+
+            lastX =
+                x;
+
+
+            lastY =
+                y;
+
+        },
+        {
+            passive:true
+        }
+    );
+
+
+    lookArea.addEventListener(
+        "touchend",
+        () => {
+
+            lastX =
+                null;
+
+            lastY =
+                null;
+
+        }
+    );
+
+}
+
+
+/* =========================================================
+   MOVEMENT
+========================================================= */
+
+function movePlayer(
+    delta
+){
+
+    let forwardInput =
+        (
+            keys.w ? 1 : 0
+        )
+        -
+        (
+            keys.s ? 1 : 0
+        )
+        -
+        joystickY;
+
+
+    let sideInput =
+        (
+            keys.d ? 1 : 0
+        )
+        -
+        (
+            keys.a ? 1 : 0
+        )
+        +
+        joystickX;
+
+
+    const length =
+        Math.hypot(
+            forwardInput,
+            sideInput
+        ) || 1;
+
+
+    const speed =
+        4 *
+        delta;
 
 
     const forward =
@@ -528,51 +1991,35 @@ function movePlayer(delta) {
         );
 
 
-    if (keys["w"]) {
-
-        camera.position.addScaledVector(
-            forward,
-            speed
-        );
-
-    }
-
-
-    if (keys["s"]) {
-
-        camera.position.addScaledVector(
-            forward,
-            -speed
-        );
-
-    }
+    camera.position.addScaledVector(
+        forward,
+        (
+            forwardInput /
+            length
+        ) *
+        speed
+    );
 
 
-    if (keys["a"]) {
+    camera.position.addScaledVector(
+        right,
+        (
+            sideInput /
+            length
+        ) *
+        speed
+    );
 
-        camera.position.addScaledVector(
-            right,
-            -speed
-        );
 
-    }
-
-
-    if (keys["d"]) {
-
-        camera.position.addScaledVector(
-            right,
-            speed
-        );
-
-    }
-
+    /*
+        BATAS RUANGAN
+    */
 
     camera.position.x =
         Math.max(
-            -8.5,
+            -8.7,
             Math.min(
-                8.5,
+                8.7,
                 camera.position.x
             )
         );
@@ -580,16 +2027,16 @@ function movePlayer(delta) {
 
     camera.position.z =
         Math.max(
-            -8.5,
+            -8.7,
             Math.min(
-                8.5,
+                8.7,
                 camera.position.z
             )
         );
 
 
     camera.position.y =
-        1.7;
+        1.65;
 
 
     camera.rotation.order =
@@ -606,7 +2053,260 @@ function movePlayer(delta) {
 }
 
 
-function resize() {
+/* =========================================================
+   FIND OBJECT
+========================================================= */
+
+function findNearestObject(){
+
+    nearestObject =
+        null;
+
+
+    let nearestDistance =
+        2.7;
+
+
+    objects.forEach(
+        object => {
+
+            if(
+                object.userData.type ===
+                "decoration"
+            ){
+
+                return;
+
+            }
+
+
+            const distance =
+                camera.position.distanceTo(
+                    object.position
+                );
+
+
+            if(
+                distance <
+                nearestDistance
+            ){
+
+                nearestDistance =
+                    distance;
+
+
+                nearestObject =
+                    object;
+
+            }
+
+        }
+    );
+
+
+    if(
+        nearestObject
+    ){
+
+        $("#interact").style.display =
+            "block";
+
+        $("#status").textContent =
+            "E / LIHAT";
+
+    }else{
+
+        $("#interact").style.display =
+            "none";
+
+        $("#status").textContent =
+            "Klik layar untuk melihat sekeliling · W A S D untuk berjalan";
+
+    }
+
+}
+
+
+/* =========================================================
+   INTERACTION
+========================================================= */
+
+$("#interact").addEventListener(
+    "click",
+    interact
+);
+
+
+function interact(){
+
+    if(
+        !nearestObject
+    ){
+
+        return;
+
+    }
+
+
+    const type =
+        nearestObject.userData.type;
+
+
+    if(
+        type === "art"
+    ){
+
+        $("#artImage").src =
+            nearestObject.userData.image;
+
+
+        $("#artTitle").textContent =
+            nearestObject.userData.title;
+
+
+        $("#artDescription").textContent =
+            nearestObject.userData.description;
+
+
+        $("#artModal").classList.add(
+            "show"
+        );
+
+    }
+
+
+    if(
+        type === "door"
+    ){
+
+        $("#doorModal").classList.add(
+            "show"
+        );
+
+    }
+
+
+    if(
+        type === "suitcase"
+    ){
+
+        $("#caseModal").classList.add(
+            "show"
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   DOOR PASSWORD
+========================================================= */
+
+function tryDoor(){
+
+    const value =
+        $("#doorPassword")
+        .value
+        .trim()
+        .toUpperCase();
+
+
+    /*
+        PASSWORD SEMENTARA
+    */
+
+    if(
+        value ===
+        "CATALEYA"
+    ){
+
+        closeModal(
+            "doorModal"
+        );
+
+
+        buildRoomTwo();
+
+
+        $("#doorMessage")
+            .textContent = "";
+
+    }else{
+
+        $("#doorMessage")
+            .textContent =
+            "Belum. Mungkin ada sesuatu yang kamu lewatkan.";
+
+    }
+
+}
+
+
+/* =========================================================
+   SUITCASE
+========================================================= */
+
+function tryCase(){
+
+    const value =
+        $("#casePassword")
+        .value
+        .trim()
+        .toUpperCase();
+
+
+    if(
+        value ===
+        "LOVE IS A KIND OF CRIME"
+    ){
+
+        closeModal(
+            "caseModal"
+        );
+
+
+        $("#letterModal")
+            .classList.add(
+                "show"
+            );
+
+
+        $("#caseMessage")
+            .textContent = "";
+
+    }else{
+
+        $("#caseMessage")
+            .textContent =
+            "Bukan itu. Ada sesuatu yang belum kamu pahami dari perjalanan tadi.";
+
+    }
+
+}
+
+
+/* =========================================================
+   CLOSE
+========================================================= */
+
+function closeModal(
+    id
+){
+
+    $("#" + id)
+        .classList.remove(
+            "show"
+        );
+
+}
+
+
+/* =========================================================
+   RESIZE
+========================================================= */
+
+function resize(){
 
     camera.aspect =
         window.innerWidth /
@@ -624,7 +2324,11 @@ function resize() {
 }
 
 
-function animate() {
+/* =========================================================
+   LOOP
+========================================================= */
+
+function animate(){
 
     requestAnimationFrame(
         animate
@@ -634,11 +2338,16 @@ function animate() {
     const delta =
         Math.min(
             clock.getDelta(),
-            0.05
+            .05
         );
 
 
-    movePlayer(delta);
+    movePlayer(
+        delta
+    );
+
+
+    findNearestObject();
 
 
     renderer.render(
